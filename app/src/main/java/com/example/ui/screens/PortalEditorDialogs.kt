@@ -7,18 +7,27 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,10 +44,14 @@ import com.example.data.NewsCategory
 import com.example.data.PortalMenu
 import com.example.data.PortalTarget
 import com.example.data.RecruitmentDivision
+import com.example.viewmodel.AiDraftUiState
 
 @Composable
 fun ArticleEditorDialog(
     existing: NewsArticle?,
+    draftState: AiDraftUiState = AiDraftUiState.Idle,
+    onGenerateDraft: (notes: String, location: String) -> Unit = { _, _ -> },
+    onResetDraft: () -> Unit = {},
     onDismiss: () -> Unit,
     onSave: (
         id: String?,
@@ -58,10 +71,24 @@ fun ArticleEditorDialog(
     var imageKey by remember(existing) { mutableStateOf(existing?.imageKey ?: "hero") }
     var status by remember(existing) { mutableStateOf(existing?.status ?: "PUBLISHED") }
     var location by remember(existing) { mutableStateOf(existing?.publishedLocation ?: "Gunungsitoli") }
+    var aiNotes by remember { mutableStateOf("") }
     var validationError by remember { mutableStateOf<String?>(null) }
 
+    LaunchedEffect(draftState) {
+        if (draftState is AiDraftUiState.Success) {
+            title = draftState.draft.title
+            summary = draftState.draft.summary
+            body = draftState.draft.body
+            category = draftState.draft.category
+            onResetDraft()
+        }
+    }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            onResetDraft()
+            onDismiss()
+        },
         shape = RoundedCornerShape(20.dp),
         title = { Text(if (existing == null) "Tulis Berita Baru" else "Edit Berita") },
         text = {
@@ -71,6 +98,54 @@ fun ArticleEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Asisten Draf Redaksi (Gemini)", style = MaterialTheme.typography.labelLarge)
+                        }
+                        OutlinedTextField(
+                            value = aiNotes,
+                            onValueChange = { aiNotes = it },
+                            label = { Text("Catatan lapangan singkat") },
+                            maxLines = 2,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        OutlinedButton(
+                            onClick = { onGenerateDraft(aiNotes, location) },
+                            enabled = draftState !is AiDraftUiState.Loading,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (draftState is AiDraftUiState.Loading) {
+                                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                                Spacer(Modifier.width(8.dp))
+                                Text("Menyusun draf berita...")
+                            } else {
+                                Text("Susun Draf Berita Otomatis")
+                            }
+                        }
+                        if (draftState is AiDraftUiState.Error) {
+                            Text(
+                                text = draftState.message,
+                                color = MaterialTheme.colorScheme.secondary,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },

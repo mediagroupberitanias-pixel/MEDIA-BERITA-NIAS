@@ -72,7 +72,9 @@ import com.example.data.PortalMenu
 import com.example.data.SystemConfig
 import com.example.data.UiState
 import com.example.data.UserRole
+import com.example.ui.components.AiSummarySection
 import com.example.ui.components.BreakingTickerBanner
+import com.example.viewmodel.AiTextUiState
 import com.example.ui.components.EditorialMasthead
 import com.example.ui.components.EmptyEditorialState
 import com.example.ui.components.LivePulseBadge
@@ -96,6 +98,9 @@ fun PublicPortalScreen(
     onNavigateRoute: (String) -> Unit,
     onArticleOpened: (NewsArticle) -> Unit,
     onWatchLive: (LiveBroadcast) -> Unit,
+    summaryState: AiTextUiState = AiTextUiState.Idle,
+    onSummarizeArticle: (NewsArticle) -> Unit = {},
+    onResetSummary: () -> Unit = {},
     onSeedRequested: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
@@ -457,7 +462,10 @@ fun PublicPortalScreen(
     val sheetArticle = readingArticle
     if (sheetArticle != null) {
         ModalBottomSheet(
-            onDismissRequest = { readingArticle = null },
+            onDismissRequest = {
+                readingArticle = null
+                onResetSummary()
+            },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ) {
             Column(
@@ -484,7 +492,10 @@ fun PublicPortalScreen(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
-                    IconButton(onClick = { readingArticle = null }) {
+                    IconButton(onClick = {
+                        readingArticle = null
+                        onResetSummary()
+                    }) {
                         Icon(Icons.Rounded.Close, contentDescription = "Tutup artikel")
                     }
                 }
@@ -509,6 +520,11 @@ fun PublicPortalScreen(
                     text = "${sheetArticle.authorName} • ${sheetArticle.publishedLocation} • ${formatTimestampId(sheetArticle.createdAt)}",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(14.dp))
+                AiSummarySection(
+                    state = summaryState,
+                    onSummarizeClick = { onSummarizeArticle(sheetArticle) }
                 )
                 Spacer(Modifier.height(14.dp))
                 Text(

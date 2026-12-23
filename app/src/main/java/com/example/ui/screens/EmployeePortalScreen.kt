@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -70,6 +71,8 @@ import com.example.ui.components.SectionTitleRow
 import com.example.ui.components.formatTimestampId
 import com.example.ui.theme.NewsCrimson600
 import com.example.ui.theme.StatusEmerald
+import com.example.viewmodel.AiDraftUiState
+import com.example.viewmodel.AiTextUiState
 
 @Composable
 fun EmployeePortalScreen(
@@ -90,6 +93,11 @@ fun EmployeePortalScreen(
     onUpdateTicker: (String, String, String) -> Unit,
     onRecordAttendance: (String, String, String) -> Unit,
     onOpenRecruitmentForm: () -> Unit,
+    draftState: AiDraftUiState = AiDraftUiState.Idle,
+    tickerAiState: AiTextUiState = AiTextUiState.Idle,
+    onGenerateDraft: (String, String) -> Unit = { _, _ -> },
+    onResetDraft: () -> Unit = {},
+    onGenerateTicker: (List<String>, (String) -> Unit) -> Unit = { _, _ -> },
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
@@ -397,6 +405,30 @@ fun EmployeePortalScreen(
                             maxLines = 2,
                             modifier = Modifier.fillMaxWidth()
                         )
+                        OutlinedButton(
+                            onClick = {
+                                onGenerateTicker(articles.map { it.title }) { generated ->
+                                    tickerDraft = generated
+                                }
+                            },
+                            enabled = tickerAiState !is AiTextUiState.Loading && tickerAiState !is AiTextUiState.Streaming,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                if (tickerAiState is AiTextUiState.Loading || tickerAiState is AiTextUiState.Streaming)
+                                    "Menyusun Ticker..."
+                                else "Buat Breaking Ticker Otomatis"
+                            )
+                        }
+                        if (tickerAiState is AiTextUiState.Error) {
+                            Text(
+                                text = tickerAiState.message,
+                                color = NewsCrimson600,
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                        }
                         Button(
                             onClick = { onUpdateTicker(tickerDraft, streamUrlDraft, announcementDraft) },
                             modifier = Modifier.fillMaxWidth(),
@@ -506,6 +538,9 @@ fun EmployeePortalScreen(
     if (showArticleDialog) {
         ArticleEditorDialog(
             existing = editingArticle,
+            draftState = draftState,
+            onGenerateDraft = onGenerateDraft,
+            onResetDraft = onResetDraft,
             onDismiss = { showArticleDialog = false },
             onSave = onSaveArticle
         )

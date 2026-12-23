@@ -62,6 +62,7 @@ import com.example.ui.screens.EmployeePortalScreen
 import com.example.ui.screens.PublicPortalScreen
 import com.example.ui.screens.RecruitmentWebViewScreen
 import com.example.viewmodel.MediaGroupViewModel
+import com.example.viewmodel.NewsroomAiViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
@@ -162,6 +163,11 @@ private fun AuthenticatedMediaGroupShell(
     val adminAttendanceState by vm.adminAllAttendance.collectAsStateWithLifecycle()
     val adminApplicationsState by vm.adminAllApplications.collectAsStateWithLifecycle()
     val adminEmployeesState by vm.adminAllEmployees.collectAsStateWithLifecycle()
+    val aiVm: NewsroomAiViewModel = viewModel(key = "ai_${user.uid}")
+    val aiSummaryState by aiVm.summaryState.collectAsStateWithLifecycle()
+    val aiDraftState by aiVm.draftState.collectAsStateWithLifecycle()
+    val aiTickerState by aiVm.tickerState.collectAsStateWithLifecycle()
+
     val feedback by vm.feedbackMessage.collectAsStateWithLifecycle()
 
     LaunchedEffect(feedback) {
@@ -282,6 +288,11 @@ private fun AuthenticatedMediaGroupShell(
                             onNavigateRoute = ::navigateByRouteKey,
                             onArticleOpened = { vm.incrementArticleViews(it.id) },
                             onWatchLive = { vm.incrementBroadcastViewer(it.id) },
+                            summaryState = aiSummaryState,
+                            onSummarizeArticle = { article ->
+                                aiVm.summarizeArticle(article.title, article.body)
+                            },
+                            onResetSummary = aiVm::resetSummary,
                             onSeedRequested = if (vm.isVerifiedAdmin) { { vm.seedInitialData() } } else null
                         )
 
@@ -295,6 +306,11 @@ private fun AuthenticatedMediaGroupShell(
                             onNavigateRoute = ::navigateByRouteKey,
                             onArticleOpened = { vm.incrementArticleViews(it.id) },
                             onWatchLive = { vm.incrementBroadcastViewer(it.id) },
+                            summaryState = aiSummaryState,
+                            onSummarizeArticle = { article ->
+                                aiVm.summarizeArticle(article.title, article.body)
+                            },
+                            onResetSummary = aiVm::resetSummary,
                             onSeedRequested = if (vm.isVerifiedAdmin) { { vm.seedInitialData() } } else null
                         )
 
@@ -316,6 +332,11 @@ private fun AuthenticatedMediaGroupShell(
                             onUpdateTicker = vm::updateTickerStaff,
                             onRecordAttendance = vm::recordAttendance,
                             onOpenRecruitmentForm = { activeTab = PortalTab.RECRUITMENT },
+                            draftState = aiDraftState,
+                            tickerAiState = aiTickerState,
+                            onGenerateDraft = aiVm::generateArticleDraft,
+                            onResetDraft = aiVm::resetDraft,
+                            onGenerateTicker = aiVm::generateBreakingTicker,
                             onSignOut = {
                                 signOutUser(credentialManager, scope, onSignedOut)
                             }
