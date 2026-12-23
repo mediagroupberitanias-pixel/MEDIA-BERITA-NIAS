@@ -1,0 +1,412 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Security Primitives ----
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email is string &&
+        request.auth.token.email.lower() in [
+          'andyzebua45@gmail.com',
+          'sobatjek2025nias@gmail.com'
+        ];
+    }
+
+    function isAdmin() {
+      return isVerifiedAdminEmail() ||
+        (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isEmployee() {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/employees/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/employees/$(request.auth.uid)).data.status == 'ACTIVE';
+    }
+
+    function isSafeUrl(url) {
+      return url is string && url.size() <= 500 &&
+        (url.size() == 0 || url.matches('^https://.*'));
+    }
+
+    // ---- Entity Validation Helpers ----
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role in ['PUBLIC', 'EMPLOYEE', 'ADMIN'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidEmployeeRecord(data) {
+      return data.keys().hasAll(['userId', 'fullName', 'email', 'division', 'position', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['userId', 'fullName', 'email', 'division', 'position', 'status', 'createdAt', 'updatedAt']) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.division is string && data.division.size() >= 2 && data.division.size() <= 80 &&
+        data.position is string && data.position.size() >= 2 && data.position.size() <= 80 &&
+        data.status in ['ACTIVE', 'INACTIVE'] &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidNewsArticle(data) {
+      return data.keys().hasAll([
+          'authorUid', 'authorName', 'title', 'summary', 'body',
+          'category', 'imageKey', 'status', 'views', 'publishedLocation',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'authorUid', 'authorName', 'title', 'summary', 'body',
+          'category', 'imageKey', 'status', 'views', 'publishedLocation',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 180 &&
+        data.summary is string && data.summary.size() >= 3 && data.summary.size() <= 400 &&
+        data.body is string && data.body.size() >= 5 && data.body.size() <= 10000 &&
+        data.category in ['TERKINI', 'NIAS', 'PEMERINTAHAN', 'EKONOMI', 'BUDAYA', 'OLAHRAGA', 'OPINI'] &&
+        data.imageKey in ['hero', 'studio', 'culture', 'community'] &&
+        data.status in ['DRAFT', 'PUBLISHED', 'BREAKING'] &&
+        data.views is int && data.views >= 0 && data.views <= 100000000 &&
+        data.publishedLocation is string && data.publishedLocation.size() >= 2 && data.publishedLocation.size() <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLiveBroadcast(data) {
+      return data.keys().hasAll([
+          'hostUid', 'hostName', 'title', 'description', 'streamUrl',
+          'category', 'status', 'viewerCount', 'location', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'hostUid', 'hostName', 'title', 'description', 'streamUrl',
+          'category', 'status', 'viewerCount', 'location', 'createdAt', 'updatedAt'
+        ]) &&
+        data.hostUid is string && data.hostUid.size() >= 1 && data.hostUid.size() <= 128 &&
+        data.hostName is string && data.hostName.size() >= 1 && data.hostName.size() <= 100 &&
+        data.title is string && data.title.size() >= 3 && data.title.size() <= 160 &&
+        data.description is string && data.description.size() >= 3 && data.description.size() <= 1000 &&
+        isSafeUrl(data.streamUrl) &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        data.status in ['SCHEDULED', 'LIVE', 'ENDED'] &&
+        data.viewerCount is int && data.viewerCount >= 0 && data.viewerCount <= 100000000 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 100 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPortalMenu(data) {
+      return data.keys().hasAll([
+          'updatedByUid', 'label', 'subtitle', 'portalTarget',
+          'routeKey', 'iconName', 'enabled', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'updatedByUid', 'label', 'subtitle', 'portalTarget',
+          'routeKey', 'iconName', 'enabled', 'sortOrder', 'createdAt', 'updatedAt'
+        ]) &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.label is string && data.label.size() >= 2 && data.label.size() <= 60 &&
+        data.subtitle is string && data.subtitle.size() >= 2 && data.subtitle.size() <= 160 &&
+        data.portalTarget in ['PUBLIK', 'KARYAWAN', 'ADMIN'] &&
+        data.routeKey is string && data.routeKey.size() >= 2 && data.routeKey.size() <= 60 &&
+        data.iconName is string && data.iconName.size() >= 2 && data.iconName.size() <= 40 &&
+        data.enabled is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 999 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSystemConfig(data) {
+      return data.keys().hasAll([
+          'updatedByUid', 'mediaName', 'tagline', 'breakingTicker',
+          'officialEmail', 'defaultStreamUrl', 'recruitmentOpen',
+          'maintenanceMode', 'announcement', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'updatedByUid', 'mediaName', 'tagline', 'breakingTicker',
+          'officialEmail', 'defaultStreamUrl', 'recruitmentOpen',
+          'maintenanceMode', 'announcement', 'createdAt', 'updatedAt'
+        ]) &&
+        data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+        data.mediaName is string && data.mediaName.size() >= 2 && data.mediaName.size() <= 100 &&
+        data.tagline is string && data.tagline.size() >= 2 && data.tagline.size() <= 200 &&
+        data.breakingTicker is string && data.breakingTicker.size() >= 2 && data.breakingTicker.size() <= 300 &&
+        data.officialEmail is string && data.officialEmail.size() >= 3 && data.officialEmail.size() <= 160 &&
+        isSafeUrl(data.defaultStreamUrl) &&
+        data.recruitmentOpen is bool &&
+        data.maintenanceMode is bool &&
+        data.announcement is string && data.announcement.size() <= 400 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAttendanceLog(data) {
+      return data.keys().hasAll([
+          'userId', 'employeeName', 'email', 'actionType', 'shiftNote', 'location', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'employeeName', 'email', 'actionType', 'shiftNote', 'location', 'createdAt'
+        ]) &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.employeeName is string && data.employeeName.size() >= 1 && data.employeeName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.actionType in ['CHECK_IN', 'CHECK_OUT'] &&
+        data.shiftNote is string && data.shiftNote.size() <= 240 &&
+        data.location is string && data.location.size() >= 2 && data.location.size() <= 120 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidRecruitmentApplication(data) {
+      return data.keys().hasAll([
+          'applicantUid', 'fullName', 'email', 'phone', 'division',
+          'education', 'experience', 'portfolioUrl', 'motivation',
+          'status', 'reviewNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'applicantUid', 'fullName', 'email', 'phone', 'division',
+          'education', 'experience', 'portfolioUrl', 'motivation',
+          'status', 'reviewNote', 'createdAt', 'updatedAt'
+        ]) &&
+        data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128 &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 30 &&
+        data.division in ['REPORTER', 'EDITOR', 'KAMERAMEN', 'PRESENTER', 'DIGITAL_MEDIA', 'IT_SISTEM', 'ADMINISTRASI'] &&
+        data.education is string && data.education.size() >= 2 && data.education.size() <= 120 &&
+        data.experience is string && data.experience.size() <= 1000 &&
+        isSafeUrl(data.portfolioUrl) &&
+        data.motivation is string && data.motivation.size() >= 5 && data.motivation.size() <= 1500 &&
+        data.status in ['NEW', 'REVIEWED', 'ACCEPTED', 'REJECTED'] &&
+        data.reviewNote is string && data.reviewNote.size() <= 400 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // ---- Collection Rules ----
+
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && request.auth.uid == adminUid;
+      allow list, create, update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (isVerifiedAdminEmail() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        (
+          (isAdmin() && incoming().role == 'ADMIN') ||
+          (!isAdmin() && incoming().role == 'PUBLIC')
+        );
+
+      allow update: if isSignedIn() && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'role', 'updatedAt'])) ||
+          (request.auth.uid == userId &&
+            incoming().role == existing().role &&
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+
+      allow delete: if isSignedIn() && isValidId(userId) && isAdmin();
+    }
+
+    match /employees/{employeeUid} {
+      allow get: if isSignedIn() && isValidId(employeeUid) &&
+        (request.auth.uid == employeeUid || isAdmin() || isEmployee());
+      allow list: if isSignedIn() && (isVerifiedAdminEmail() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(employeeUid) &&
+        isValidEmployeeRecord(incoming()) &&
+        isAdmin() &&
+        incoming().userId == employeeUid;
+
+      allow update: if isSignedIn() && isValidId(employeeUid) &&
+        isValidEmployeeRecord(incoming()) &&
+        isAdmin() &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'email', 'division', 'position', 'status', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(employeeUid) && isAdmin();
+    }
+
+    match /news_articles/{articleId} {
+      allow get: if isSignedIn() && isValidId(articleId) &&
+        (existing().status in ['PUBLISHED', 'BREAKING'] || existing().authorUid == request.auth.uid || isAdmin() || isEmployee());
+      allow list: if isSignedIn() &&
+        (resource.data.status in ['PUBLISHED', 'BREAKING'] || resource.data.authorUid == request.auth.uid || isVerifiedAdminEmail());
+
+      allow create: if isSignedIn() && isValidId(articleId) &&
+        isValidNewsArticle(incoming()) &&
+        incoming().authorUid == request.auth.uid &&
+        incoming().views == 0 &&
+        (isAdmin() || isEmployee());
+
+      allow update: if isSignedIn() && isValidId(articleId) &&
+        isValidNewsArticle(incoming()) &&
+        incoming().authorUid == existing().authorUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'authorName', 'title', 'summary', 'body', 'category', 'imageKey', 'status', 'publishedLocation', 'updatedAt'
+          ])) ||
+          (isEmployee() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'summary', 'body', 'category', 'imageKey', 'status', 'publishedLocation', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['views']) &&
+            incoming().views == existing().views + 1)
+        );
+
+      allow delete: if isSignedIn() && isValidId(articleId) &&
+        (isAdmin() || (isEmployee() && existing().authorUid == request.auth.uid));
+    }
+
+    match /live_broadcasts/{broadcastId} {
+      allow get: if isSignedIn() && isValidId(broadcastId);
+      allow list: if isSignedIn() &&
+        (resource.data.status in ['SCHEDULED', 'LIVE', 'ENDED'] || isVerifiedAdminEmail());
+
+      allow create: if isSignedIn() && isValidId(broadcastId) &&
+        isValidLiveBroadcast(incoming()) &&
+        incoming().hostUid == request.auth.uid &&
+        incoming().viewerCount == 0 &&
+        (isAdmin() || isEmployee());
+
+      allow update: if isSignedIn() && isValidId(broadcastId) &&
+        isValidLiveBroadcast(incoming()) &&
+        incoming().hostUid == existing().hostUid &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'hostName', 'title', 'description', 'streamUrl', 'category', 'status', 'viewerCount', 'location', 'updatedAt'
+          ])) ||
+          (isEmployee() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'streamUrl', 'category', 'status', 'location', 'updatedAt'
+          ])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['viewerCount']) &&
+            incoming().viewerCount == existing().viewerCount + 1)
+        );
+
+      allow delete: if isSignedIn() && isValidId(broadcastId) && isAdmin();
+    }
+
+    match /portal_menus/{menuId} {
+      allow get: if isSignedIn() && isValidId(menuId);
+      allow list: if isSignedIn() && resource.data.portalTarget in ['PUBLIK', 'KARYAWAN', 'ADMIN'];
+
+      allow create: if isSignedIn() && isValidId(menuId) &&
+        isValidPortalMenu(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        (isAdmin() || (isEmployee() && incoming().portalTarget != 'ADMIN'));
+
+      allow update: if isSignedIn() && isValidId(menuId) &&
+        isValidPortalMenu(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'updatedByUid', 'label', 'subtitle', 'portalTarget', 'routeKey', 'iconName', 'enabled', 'sortOrder', 'updatedAt'
+        ]) &&
+        (isAdmin() || (isEmployee() && existing().portalTarget != 'ADMIN' && incoming().portalTarget != 'ADMIN'));
+
+      allow delete: if isSignedIn() && isValidId(menuId) && isAdmin();
+    }
+
+    match /system_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if false;
+
+      allow create: if isSignedIn() && isValidId(configId) &&
+        isValidSystemConfig(incoming()) &&
+        incoming().updatedByUid == request.auth.uid &&
+        isAdmin();
+
+      allow update: if isSignedIn() && isValidId(configId) &&
+        isValidSystemConfig(incoming()) &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedByUid == request.auth.uid &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'updatedByUid', 'mediaName', 'tagline', 'breakingTicker', 'officialEmail',
+            'defaultStreamUrl', 'recruitmentOpen', 'maintenanceMode', 'announcement', 'updatedAt'
+          ])) ||
+          (isEmployee() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'updatedByUid', 'breakingTicker', 'defaultStreamUrl', 'announcement', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if isSignedIn() && isValidId(configId) && isAdmin();
+    }
+
+    match /attendance_logs/{logId} {
+      allow get: if isSignedIn() && isValidId(logId) &&
+        (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.userId == request.auth.uid || isVerifiedAdminEmail());
+
+      allow create: if isSignedIn() && isValidId(logId) &&
+        isValidAttendanceLog(incoming()) &&
+        incoming().userId == request.auth.uid &&
+        request.auth.token.email is string &&
+        incoming().email.lower() == request.auth.token.email.lower();
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(logId) && isAdmin();
+    }
+
+    match /recruitment_applications/{applicationId} {
+      allow get: if isSignedIn() && isValidId(applicationId) &&
+        (existing().applicantUid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() &&
+        (resource.data.applicantUid == request.auth.uid || isVerifiedAdminEmail());
+
+      allow create: if isSignedIn() && isValidId(applicationId) &&
+        isValidRecruitmentApplication(incoming()) &&
+        incoming().applicantUid == request.auth.uid &&
+        incoming().status == 'NEW' &&
+        incoming().reviewNote == '';
+
+      allow update: if isSignedIn() && isValidId(applicationId) &&
+        isValidRecruitmentApplication(incoming()) &&
+        isAdmin() &&
+        incoming().applicantUid == existing().applicantUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewNote', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(applicationId) && isAdmin();
+    }
+  }
+}

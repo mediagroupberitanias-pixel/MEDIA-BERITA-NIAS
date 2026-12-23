@@ -1,0 +1,267 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered account profile with isolated PII and server-enforced RBAC role.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the user." },
+        "displayName": { "type": "string", "description": "Display name shown in portals." },
+        "email": { "type": "string", "format": "email", "description": "Verified Google account email." },
+        "role": { "type": "string", "enum": ["PUBLIC", "EMPLOYEE", "ADMIN"], "description": "Access tier." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "EmployeeRecord": {
+      "title": "EmployeeRecord",
+      "description": "Active Media Group Berita Nias employee roster managed by Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Employee Firebase Auth UID." },
+        "fullName": { "type": "string", "description": "Employee full name." },
+        "email": { "type": "string", "format": "email", "description": "Employee Google email." },
+        "division": { "type": "string", "description": "Department or editorial division." },
+        "position": { "type": "string", "description": "Job title." },
+        "status": { "type": "string", "enum": ["ACTIVE", "INACTIVE"], "description": "Employment status." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "fullName", "email", "division", "position", "status", "createdAt", "updatedAt"]
+    },
+    "NewsArticle": {
+      "title": "NewsArticle",
+      "description": "News article published to Portal Publik and edited by Karyawan/Admin.",
+      "type": "object",
+      "properties": {
+        "authorUid": { "type": "string", "description": "Author Firebase Auth UID." },
+        "authorName": { "type": "string", "description": "Author display name." },
+        "title": { "type": "string", "description": "Article headline." },
+        "summary": { "type": "string", "description": "Short lead summary." },
+        "body": { "type": "string", "description": "Full article text." },
+        "category": {
+          "type": "string",
+          "enum": ["TERKINI", "NIAS", "PEMERINTAHAN", "EKONOMI", "BUDAYA", "OLAHRAGA", "OPINI"]
+        },
+        "imageKey": {
+          "type": "string",
+          "enum": ["hero", "studio", "culture", "community"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["DRAFT", "PUBLISHED", "BREAKING"]
+        },
+        "views": { "type": "integer", "description": "View counter." },
+        "publishedLocation": { "type": "string", "description": "Dateline location in Nias." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "authorUid",
+        "authorName",
+        "title",
+        "summary",
+        "body",
+        "category",
+        "imageKey",
+        "status",
+        "views",
+        "publishedLocation",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LiveBroadcast": {
+      "title": "LiveBroadcast",
+      "description": "Real-time Live Berita broadcast entries visible on Portal Publik.",
+      "type": "object",
+      "properties": {
+        "hostUid": { "type": "string", "description": "Host reporter UID." },
+        "hostName": { "type": "string", "description": "Host reporter name." },
+        "title": { "type": "string", "description": "Broadcast title." },
+        "description": { "type": "string", "description": "Broadcast rundown description." },
+        "streamUrl": { "type": "string", "description": "Optional external HTTPS live stream URL." },
+        "category": { "type": "string", "description": "Broadcast category." },
+        "status": { "type": "string", "enum": ["SCHEDULED", "LIVE", "ENDED"] },
+        "viewerCount": { "type": "integer", "description": "Audience counter." },
+        "location": { "type": "string", "description": "Broadcast origin location." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "hostUid",
+        "hostName",
+        "title",
+        "description",
+        "streamUrl",
+        "category",
+        "status",
+        "viewerCount",
+        "location",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PortalMenu": {
+      "title": "PortalMenu",
+      "description": "Dynamic editable menu items controlling portal features and system shortcuts.",
+      "type": "object",
+      "properties": {
+        "updatedByUid": { "type": "string", "description": "UID of last editor." },
+        "label": { "type": "string", "description": "Menu label." },
+        "subtitle": { "type": "string", "description": "Short feature description." },
+        "portalTarget": { "type": "string", "enum": ["PUBLIK", "KARYAWAN", "ADMIN"] },
+        "routeKey": { "type": "string", "description": "Feature route identifier." },
+        "iconName": { "type": "string", "description": "Material icon identifier." },
+        "enabled": { "type": "boolean", "description": "Whether the menu is currently active." },
+        "sortOrder": { "type": "integer", "description": "Display order." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "updatedByUid",
+        "label",
+        "subtitle",
+        "portalTarget",
+        "routeKey",
+        "iconName",
+        "enabled",
+        "sortOrder",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Global real-time configuration for Media Group Berita Nias.",
+      "type": "object",
+      "properties": {
+        "updatedByUid": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "tagline": { "type": "string" },
+        "breakingTicker": { "type": "string" },
+        "officialEmail": { "type": "string" },
+        "defaultStreamUrl": { "type": "string" },
+        "recruitmentOpen": { "type": "boolean" },
+        "maintenanceMode": { "type": "boolean" },
+        "announcement": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "updatedByUid",
+        "mediaName",
+        "tagline",
+        "breakingTicker",
+        "officialEmail",
+        "defaultStreamUrl",
+        "recruitmentOpen",
+        "maintenanceMode",
+        "announcement",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceLog": {
+      "title": "AttendanceLog",
+      "description": "Employee email-linked clock-in and clock-out audit entries.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "employeeName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "actionType": { "type": "string", "enum": ["CHECK_IN", "CHECK_OUT"] },
+        "shiftNote": { "type": "string" },
+        "location": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "employeeName", "email", "actionType", "shiftNote", "location", "createdAt"]
+    },
+    "RecruitmentApplication": {
+      "title": "RecruitmentApplication",
+      "description": "New employee recruitment application submitted via standalone HTML form or native screen.",
+      "type": "object",
+      "properties": {
+        "applicantUid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "phone": { "type": "string" },
+        "division": {
+          "type": "string",
+          "enum": ["REPORTER", "EDITOR", "KAMERAMEN", "PRESENTER", "DIGITAL_MEDIA", "IT_SISTEM", "ADMINISTRASI"]
+        },
+        "education": { "type": "string" },
+        "experience": { "type": "string" },
+        "portfolioUrl": { "type": "string" },
+        "motivation": { "type": "string" },
+        "status": { "type": "string", "enum": ["NEW", "REVIEWED", "ACCEPTED", "REJECTED"] },
+        "reviewNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "applicantUid",
+        "fullName",
+        "email",
+        "phone",
+        "division",
+        "education",
+        "experience",
+        "portfolioUrl",
+        "motivation",
+        "status",
+        "reviewNote",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMarker": {
+      "title": "AdminMarker",
+      "description": "Console-managed marker document granting admin privileges by UID.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles with PII isolated to owner or Admin."
+    },
+    "/employees/{employeeUid}": {
+      "schema": { "$ref": "#/entities/EmployeeRecord" },
+      "description": "Active employee roster controlled by Admin."
+    },
+    "/news_articles/{articleId}": {
+      "schema": { "$ref": "#/entities/NewsArticle" },
+      "description": "News articles synchronized across Public, Employee, and Admin portals."
+    },
+    "/live_broadcasts/{broadcastId}": {
+      "schema": { "$ref": "#/entities/LiveBroadcast" },
+      "description": "Live Berita broadcasts synchronized in real time."
+    },
+    "/portal_menus/{menuId}": {
+      "schema": { "$ref": "#/entities/PortalMenu" },
+      "description": "Dynamic editable menus for all portals."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Global Media Group configuration document."
+    },
+    "/attendance_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AttendanceLog" },
+      "description": "Employee email-connected check-in/out logs."
+    },
+    "/recruitment_applications/{applicationId}": {
+      "schema": { "$ref": "#/entities/RecruitmentApplication" },
+      "description": "New employee recruitment applications."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMarker" },
+      "description": "Admin UID markers managed outside client SDK."
+    }
+  }
+}

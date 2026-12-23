@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulir Penerimaan Karyawan Baru — Media Group Berita Nias</title>
+  <style>
+    :root {
+      --navy: #0D1B2A;
+      --navy-light: #1B3A57;
+      --crimson: #C8102E;
+      --gold: #D49A2A;
+      --paper: #FAF9F6;
+      --surface: #FFFFFF;
+      --ink: #131B24;
+      --muted: #566370;
+      --border: #D8D4CC;
+      --emerald: #0D7A5F;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-light) 100%);
+      color: #FFFFFF;
+      padding: 28px 20px 36px;
+      border-bottom: 4px solid var(--crimson);
+    }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    .badge {
+      display: inline-block;
+      background: rgba(212, 154, 42, 0.2);
+      color: var(--gold);
+      border: 1px solid rgba(212, 154, 42, 0.5);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    header h1 {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+    header p {
+      color: #D5E1ED;
+      font-size: 14px;
+    }
+    main {
+      padding: 0 16px 40px;
+      margin-top: -18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 10px 28px rgba(13, 27, 42, 0.06);
+      margin-bottom: 18px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      padding-left: 10px;
+      border-left: 4px solid var(--crimson);
+      margin-bottom: 14px;
+    }
+    .field { margin-bottom: 14px; }
+    .row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+    @media (min-width: 600px) {
+      .row { grid-template-columns: 1fr 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 5px;
+    }
+    .req { color: var(--crimson); }
+    input, select, textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      color: var(--ink);
+      background: #FFFFFF;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--navy-light);
+      box-shadow: 0 0 0 3px rgba(27, 58, 87, 0.14);
+    }
+    textarea { min-height: 92px; resize: vertical; }
+    .helper { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    @media (min-width: 600px) {
+      .actions { flex-direction: row; }
+    }
+    button {
+      flex: 1;
+      padding: 14px 18px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    button:active { transform: scale(0.99); }
+    .btn-primary {
+      background: var(--crimson);
+      color: #FFFFFF;
+    }
+    .btn-secondary {
+      background: var(--navy);
+      color: #FFFFFF;
+    }
+    .status-box {
+      display: none;
+      padding: 14px 16px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 14px;
+    }
+    .status-box.ok {
+      display: block;
+      background: #E3F5EF;
+      color: var(--emerald);
+      border: 1px solid #9BD7C5;
+    }
+    .status-box.err {
+      display: block;
+      background: #FCE8EC;
+      color: var(--crimson);
+      border: 1px solid #F2B1BE;
+    }
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 6px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="badge">Rekrutmen Resmi • HTML Mandiri</div>
+      <h1>Formulir Penerimaan Karyawan Baru<br />Media Group Berita Nias</h1>
+      <p>Bergabunglah membangun jurnalisme cepat, akurat, dan terpercaya bagi masyarakat Kepulauan Nias. Terhubung langsung ke Panel Admin secara real-time.</p>
+    </div>
+  </header>
+
+  <main>
+    <div class="container">
+      <div id="statusBox" class="status-box" role="alert"></div>
+
+      <form id="recruitmentForm" novalidate>
+        <div class="card">
+          <div class="section-title">1. Data Pribadi Pelamar</div>
+          <div class="field">
+            <label for="fullName">Nama Lengkap <span class="req">*</span></label>
+            <input id="fullName" name="fullName" type="text" maxlength="100" required placeholder="Contoh: Andrianus Zalukhu" />
+          </div>
+          <div class="row">
+            <div class="field">
+              <label for="email">Email Aktif (Gmail) <span class="req">*</span></label>
+              <input id="email" name="email" type="email" maxlength="160" required placeholder="nama@gmail.com" />
+            </div>
+            <div class="field">
+              <label for="phone">Nomor WhatsApp / Telepon <span class="req">*</span></label>
+              <input id="phone" name="phone" type="tel" maxlength="30" required placeholder="0812xxxxxxxx" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="education">Pendidikan Terakhir <span class="req">*</span></label>
+            <input id="education" name="education" type="text" maxlength="120" required placeholder="Contoh: S1 Ilmu Komunikasi / SMA / D3" />
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="section-title">2. Posisi & Pengalaman</div>
+          <div class="field">
+            <label for="division">Divisi yang Dilamar <span class="req">*</span></label>
+            <select id="division" name="division" required>
+              <option value="REPORTER">Reporter / Wartawan Lapangan</option>
+              <option value="EDITOR">Editor Berita & Redaksi</option>
+              <option value="KAMERAMEN">Kameramen & Editor Video</option>
+              <option value="PRESENTER">Presenter Live Berita</option>
+              <option value="DIGITAL_MEDIA">Media Sosial & Konten Digital</option>
+              <option value="IT_SISTEM">IT & Sistem Portal</option>
+              <option value="ADMINISTRASI">Administrasi & Keuangan</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="experience">Pengalaman Kerja / Organisasi</label>
+            <textarea id="experience" name="experience" maxlength="1000" placeholder="Ceritakan pengalaman relevan di bidang jurnalistik, media, atau administrasi (opsional)."></textarea>
+          </div>
+          <div class="field">
+            <label for="portfolioUrl">Tautan Portofolio / CV Online (opsional)</label>
+            <input id="portfolioUrl" name="portfolioUrl" type="url" maxlength="500" placeholder="https://drive.google.com/..." />
+            <div class="helper">Harus diawali dengan https:// demi keamanan tautan.</div>
+          </div>
+          <div class="field">
+            <label for="motivation">Motivasi Bergabung <span class="req">*</span></label>
+            <textarea id="motivation" name="motivation" maxlength="1500" required placeholder="Mengapa Anda ingin bergabung dengan Media Group Berita Nias?"></textarea>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn-primary">Kirim Lamaran Sekarang</button>
+          <button type="button" id="downloadBtn" class="btn-secondary">Unduh Salinan JSON</button>
+        </div>
+      </form>
+
+      <footer>
+        © 2026 Media Group Berita Nias • Data pelamar dilindungi & hanya dapat ditinjau oleh pelamar dan Admin resmi.
+      </footer>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const form = document.getElementById("recruitmentForm");
+      const statusBox = document.getElementById("statusBox");
+      const downloadBtn = document.getElementById("downloadBtn");
+
+      function showStatus(ok, message) {
+        statusBox.className = "status-box " + (ok ? "ok" : "err");
+        statusBox.textContent = message;
+        statusBox.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      window.prefillApplicant = function (name, email) {
+        const nameInput = document.getElementById("fullName");
+        const emailInput = document.getElementById("email");
+        if (name && !nameInput.value) nameInput.value = name;
+        if (email && !emailInput.value) emailInput.value = email;
+      };
+
+      function collectPayload() {
+        return {
+          fullName: document.getElementById("fullName").value.trim(),
+          email: document.getElementById("email").value.trim(),
+          phone: document.getElementById("phone").value.trim(),
+          division: document.getElementById("division").value,
+          education: document.getElementById("education").value.trim(),
+          experience: document.getElementById("experience").value.trim(),
+          portfolioUrl: document.getElementById("portfolioUrl").value.trim(),
+          motivation: document.getElementById("motivation").value.trim()
+        };
+      }
+
+      function validatePayload(data) {
+        if (data.fullName.length < 2) return "Nama lengkap minimal 2 karakter.";
+        if (!data.email.includes("@") || data.email.length < 5) return "Email aktif tidak valid.";
+        if (data.phone.length < 6) return "Nomor telepon/WhatsApp wajib diisi.";
+        if (data.education.length < 2) return "Pendidikan terakhir wajib diisi.";
+        if (data.portfolioUrl.length > 0 && !data.portfolioUrl.startsWith("https://")) {
+          return "Tautan portofolio harus diawali dengan https://";
+        }
+        if (data.motivation.length < 5) return "Motivasi melamar minimal 5 karakter.";
+        return null;
+      }
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        const payload = collectPayload();
+        const err = validatePayload(payload);
+        if (err) {
+          showStatus(false, err);
+          return;
+        }
+
+        if (window.BeritaNiasApp && typeof window.BeritaNiasApp.submitApplicationJson === "function") {
+          try {
+            const rawResp = window.BeritaNiasApp.submitApplicationJson(JSON.stringify(payload));
+            const resp = JSON.parse(rawResp);
+            showStatus(Boolean(resp.ok), resp.message || "Diproses.");
+            if (resp.ok) {
+              form.reset();
+            }
+          } catch (e) {
+            showStatus(false, "Gagal mengirim lamaran ke aplikasi. Silakan coba lagi.");
+          }
+        } else {
+          // Standalone browser mode: open mailto draft to official admin email
+          const subject = encodeURIComponent("Lamaran Karyawan Baru: " + payload.fullName + " (" + payload.division + ")");
+          const body = encodeURIComponent(
+            "Nama: " + payload.fullName + "\n" +
+            "Email: " + payload.email + "\n" +
+            "Telepon/WA: " + payload.phone + "\n" +
+            "Divisi: " + payload.division + "\n" +
+            "Pendidikan: " + payload.education + "\n" +
+            "Pengalaman: " + payload.experience + "\n" +
+            "Portofolio: " + payload.portfolioUrl + "\n\n" +
+            "Motivasi:\n" + payload.motivation
+          );
+          showStatus(true, "Formulir valid! Membuka draf email resmi ke Admin Media Group Berita Nias...");
+          window.location.href = "mailto:Andyzebua45@gmail.com?subject=" + subject + "&body=" + body;
+        }
+      });
+
+      downloadBtn.addEventListener("click", function () {
+        const payload = collectPayload();
+        const err = validatePayload(payload);
+        if (err) {
+          showStatus(false, err);
+          return;
+        }
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "lamaran_" + payload.fullName.toLowerCase().replace(/[^a-z0-9]+/g, "_") + ".json";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showStatus(true, "Salinan berkas lamaran JSON berhasil diunduh.");
+      });
+    })();
+  </script>
+</body>
+</html>

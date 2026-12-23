@@ -1,0 +1,6 @@
+{
+  "name": "Berita Nias",
+  "description": "Aplikasi portal berita terpadu Media Group Berita Nias dengan Portal Publik, Portal Karyawan, siaran langsung berita, dan panel Admin real-time beserta formulir penerimaan karyawan.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
